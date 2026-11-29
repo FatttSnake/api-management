@@ -352,14 +352,29 @@ class PluginPlatformServiceImpl(
                 endpointRegistrar.register(row, runtime.routes)
                 runtimeRegistry.activate(pluginId, runtime)
                 row.enable = 1
+                // Enabling is a mount, so the fragment is rebuilt here: an upgrade that ran while
+                // the plugin was disabled had no runtime to build it from and left it null
+                row.openapi = openApiBuilder.build(pluginId, runtime.routes)
             } else {
                 // A disabled plugin does not run at all: its hooks, timers and event subscriptions
                 // are taken down with the routes. Module references stay, so enabling it again
                 // reloads the same modules without a re-upload.
                 runtimeRegistry.unload(pluginId, purge = false, uninstalling = false)
                 row.enable = 0
+                row.openapi = null
             }
-            updateOrThrowException { updateById(row) }
+            updateOrThrowException {
+                update(
+                    KtUpdateWrapper(ApiPlugin::class.java).apply {
+                        eq(ApiPlugin::id, row.id)
+                        set(ApiPlugin::enable, row.enable)
+                        // updateById skips null fields, so the fragment is set explicitly to
+                        // clear it on disable as well as to store it on enable
+                        set(ApiPlugin::openapi, row.openapi)
+                        set(ApiPlugin::updateTime, LocalDateTime.now())
+                    },
+                )
+            }
             updateLoadState(row, if (enabled) "LOADED" else "DISABLED", null, null)
             onCommitted { refreshCache() }
         }

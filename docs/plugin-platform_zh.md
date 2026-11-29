@@ -462,6 +462,7 @@ stateDiagram-v2
   - `LoadedPlugin.stop`
   - 不执行 `onUninstall`
   - 关闭 plugin loader 与 module graph
+- 清空 `t_b_api_plugin.openapi`。
 - 模块引用保留，重新启用不需要重新上传。
 
 ### 10.2 启用
@@ -470,6 +471,7 @@ stateDiagram-v2
 
 - 没有 runtime 时 `runtimeRegistry.load(row)`。
 - 重新 `runtimeLoader.load`、`routeRegistry.replace`。
+- 按挂载后的路由重新生成 `t_b_api_plugin.openapi`。
 - 更新 `loadStatus=LOADED`。
 
 ### 10.3 reload
@@ -590,7 +592,7 @@ erDiagram
 - 响应带 `description`、`mediaType`（默认 `application/json`）下的 schema 与 `example`；未声明响应时回落为 `200 OK`。
 - 请求体与响应体 schema 用 `SchemaSpec` 声明并渲染为 JSON Schema，插件不需要手写 schema JSON。
 - 写入 `t_b_api_plugin.openapi`。
-- `ApiDocServiceImpl` 读取该字段提供用户 API 文档页。
+- `ApiDocServiceImpl` 读取该字段提供用户 API 文档页，并经 `ApiDocConverter.restrictedTo` 裁剪到调用方有权限调用的接口：无权调用的 operation 不会出现在返回的 paths 中，裁剪后为空的 path 一并移除。
 
 ## 14. 版本、ABI、签名、安全
 

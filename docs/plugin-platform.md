@@ -470,6 +470,7 @@ stateDiagram-v2
   - `LoadedPlugin.stop`
   - Does not run `onUninstall`
   - Closes the plugin loader and module graph
+- Clears `t_b_api_plugin.openapi`.
 - Module references are kept, so enabling again does not require a re-upload.
 
 ### 10.2 Enable
@@ -478,6 +479,7 @@ stateDiagram-v2
 
 - `runtimeRegistry.load(row)` when no runtime exists.
 - `runtimeLoader.load`, then `routeRegistry.replace`.
+- Regenerates `t_b_api_plugin.openapi` from the mounted routes.
 - Sets `loadStatus=LOADED`.
 
 ### 10.3 Reload
@@ -598,7 +600,7 @@ Entities:
 - Responses carry `description`, a schema and `example` under the declared `mediaType` (`application/json` by default); an operation without responses falls back to `200 OK`.
 - Request and response body schemas are declared with `SchemaSpec` and rendered to JSON Schema, so plugins never hand-write schema JSON.
 - Writes it to `t_b_api_plugin.openapi`.
-- `ApiDocServiceImpl` reads that field to serve the user-facing API docs page.
+- `ApiDocServiceImpl` reads that field to serve the user-facing API docs page, restricted by `ApiDocConverter.restrictedTo` to the interfaces the caller may call: an operation the caller cannot call is dropped from the served paths, and a path left empty is removed.
 
 ## 14. Versions, ABI, signing, security
 
