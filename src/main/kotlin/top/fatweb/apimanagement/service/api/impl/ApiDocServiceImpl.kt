@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 import top.fatweb.apimanagement.component.plugin.PluginRegistryCache
+import top.fatweb.apimanagement.converter.api.restrictedTo
 import top.fatweb.apimanagement.converter.api.toDocVo
 import top.fatweb.apimanagement.converter.api.toDocVoPage
 import top.fatweb.apimanagement.converter.api.toResolvedVo
@@ -73,7 +74,10 @@ class ApiDocServiceImpl(
             throw NoRecordFoundException()
         }
 
-        val openapi = plugin.openapi?.let { runCatching { objectMapper.readTree(it) }.getOrNull() }
+        val openapi =
+            plugin.openapi
+                ?.let { runCatching { objectMapper.readTree(it) }.getOrNull() }
+                ?.restrictedTo(interfaces)
 
         return plugin.toDocVo(interfaces = interfaces, openapi = openapi)
     }
